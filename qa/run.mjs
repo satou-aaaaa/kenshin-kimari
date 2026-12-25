@@ -20,7 +20,7 @@ const firstClose = async (q) => { if (await q.locator("#howto[open]").count()) a
 const G = createRequire(import.meta.url)(path.join(root, "data.js"));
 
 const PINS = "haken:4.0.231323.17:1.3,shika:3.2.140122.8:5.4,shoku2:2.0.121425.20:3.5.1,ugoku2:4.1.031502.12:0.3.5,teiki:1.2.200113.21:2.3.4,joken:2:0.1.3,kensa:5.2.012122.7:4.3.1,nagasa:0234.1.1:2.1.0;kihon:0.1.212312.11:1.2,shika:5.1.242103.16:3.4,ugoku2:3.1.230212.13:0.2.1,kikan:3:1.0.4,joken:0:1.3.2,haken2:0.1.042017.15:1.2.4,teiki:0.0.002108.21:1.2.4,nyusha:0.0.011119.16:1.4.3;kihon:1.2.230012.11:2.0,haken:4.2.110416.16:1.3,shoku2:5.2.021529.17:3.4.2,kihon2:2.2.100328.8:0.3.1,kensa:5.1.041108.11:4.3.2,haken2:2.1.031403.20:3.4.1,teiki:1.1.111025.14:2.4.3,nyusha:0.2.132525.10:1.3.4";
-const PINQ = "a564d730799a6866"; // 公開の日からの問題文・選び肢の並び・答え・2段目の印（sha256 の頭16字）
+const PINQ = "9c078bcb7b8b3d84"; // 公開の日からの問題文・選び肢の並び・答え・2段目の印（sha256 の頭16字）
 // ---- 1. 問題の作り方（ブラウザを使わない）----
 // 健診の種類の表（ゲームとは別に書いた表。data.js の答えがこれと合うかを見る）
 // 出典：e-Gov法令検索 労働安全衛生規則（2026-12-25 に読んだ）。第13条・第43〜45条の2・第47条・第48条・第51条・第51条の2・第52条。歯科は施行令第22条第3項
@@ -76,6 +76,7 @@ const SRC_RE = /^https:\/\/laws\.e-gov\.go\.jp\/law\/(347M50002000032|347CO00000
           if (k.lv === 2 && PAIR[k.id] && PAIR[k.id][P.ans] && !P.opts.includes(PAIR[k.id][P.ans])) why.push("むずかしいのに、まぎらわしい相手が無い");
         }
         if (P.q.includes(P.ans)) why.push("問いに答えの言葉が出ている");
+        if (/半年|6か月以内|1年以内|1年ごと|毎年|定期的|定期に|間隔|あらかじめ|前に|最初|ときに|配置替え|雇い入れ|出発/.test(P.q)) why.push("場面に時期の言葉が出ている（2段目の手がかりになる）");
         if (P.grp && GNAME.some((g) => P.q.includes(g))) why.push("問いに2段目のわけが出ている");
       } else {
         if (!FIDS.includes(k.id)) why.push("表に無い種類");
