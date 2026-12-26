@@ -83,6 +83,9 @@ button.sub:disabled,button.main:disabled{opacity:.45;cursor:default}
 .sure-row{display:flex;justify-content:flex-end;padding:0 .9rem .4rem}
 .why{display:flex;flex-direction:column;gap:8px;margin-top:4px}
 div.why{display:grid;grid-template-columns:1fr 1fr}
+@media(max-width:560px){div.why{grid-template-columns:1fr}} /* 2段目の6つは1列：2列だと「1年以内ごとに1／回」のように1字の行ができ、名前が途中で切れた（2026-12-26） */
+.why button,button.main{text-wrap:balance} /* 「し）」「る？」だけの行を作らない */
+.src a{display:inline-block} /* 出典が2つのとき「・」だけの行を作らない：1つずつ行にする */
 .why button{all:unset;box-sizing:border-box;cursor:pointer;position:relative;min-height:56px;padding:8px 12px;border-radius:12px;border:2px solid var(--ai);background:var(--paper);font-weight:800;color:var(--ink)}
 .why button small{display:block;font-weight:400;font-size:.78rem;color:var(--ink2)}
 .why button.ng{border-style:dashed;border-color:var(--shu);opacity:.6;cursor:default}
@@ -1718,7 +1721,7 @@ function toast(t) { Core.toast(t); } // 知らせの帯（共通部品 game-core
 const buzz = Core.buzz; // 共通部品 game-core（「動きを減らす」では震わせない）
 const esc = Core.esc; // 共通部品 game-core（" と ' も変える。属性の中でも切れない）
 const toTop = () => window.scrollTo(0, 0);
-const srcHtml = (P) => `<p class="src">出典：${P.src.map(([n, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)}</a>`).join("・")}</p>`;
+const srcHtml = (P) => `<p class="src">出典：${P.src.map(([n, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)}</a>`).join("<br>")}</p>`;
 const footer = () => `<footer><a href="#" id="f-how">遊び方</a><a href="#" id="f-about">このゲームについて</a><a href="#" data-a11y-open>見やすさ</a><a href="#" data-hk>引き継ぎ</a><a href="#" data-share>共有</a><a href="${FEEDBACK}" data-feedback="fun" target="_blank" rel="noopener">感想を送る</a><a href="${Core.KOFI}" target="_blank" rel="noopener">Ko-fi で応援</a></footer>`;
 function bindFooter() { const h = $("f-how"); if (h) h.onclick = (e) => { e.preventDefault(); openHow(); }; const a = $("f-about"); if (a) a.onclick = (e) => { e.preventDefault(); about(); }; }
 function openHow() { $("fb2").href = FEEDBACK; const d = $("howto"); if (d.showModal) d.showModal(); else d.setAttribute("open", ""); }
@@ -1854,7 +1857,7 @@ function play() {
     </header>
     ${showTip ? `<div class="tip"><b>今日のきほん：${tip[0]}</b><br>${tip[1]}</div>` : ""}
     <div class="ad ${isAd ? MCLS[P.media] || "m0" : "act"}" id="card">
-      <div class="bar"><span>${isAd ? "📰" : "❄️"} ${esc(P.media)}</span><span>${P.type === "act" ? "どれのこと？" : "どれ？"}</span></div>
+      <div class="bar"><span>${isAd ? "📰" : "🩺"} ${esc(P.media)}</span><span>${P.type === "act" ? "どれのこと？" : "どれ？"}</span></div>
       ${P.svg ? `<div class="sky">${P.svg}</div>` : ""}
       <p class="sit" data-a11y-say>${esc(P.q)}</p>
       ${isAd ? `<p class="q" id="ask" data-a11y-say>${esc(P.q)}</p>` : ""}
