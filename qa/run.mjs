@@ -47,7 +47,7 @@ const PAIR = { teiki: { 定期健診: "特定業務健診", 特定業務健診: 
 // 決まりの問題の答え（問いの言葉、選び肢から決める）
 const FIDS = ["kikan", "joken", "nagasa"];
 const KIKANA = { "健康診断の結果をまとめた個人票は、何年保存する？": "5年", "健診の結果について医師の意見を聴くのは、健診の日から何か月以内？": "3か月", "常時使用する労働者の定期の健診は、何年以内ごとに1回？": "1年", "特定の業務の人の定期の健診は、何か月以内ごとに1回？": "6か月", "海外派遣の健診が要るのは、何か月以上派遣するとき？": "6か月", "定期の健診の結果を労働基準監督署へ報告するのは、常時何人以上の事業者？": "50人" };
-const JOKENA = { "雇入時の健診は、常時使用する労働者を何するときに行う？": "雇い入れる", "定期の健診は、何による健診？": "医師", "歯科の健診は、何による健診？": "歯科医師", "給食の業務の人の健診は、何による健診？": "検便", "海外派遣の健診は、派遣するときの何に行う？": "あらかじめ", "給食の業務の人の検便は、雇い入れの際と何の際に行う？": "配置替え" };
+const JOKENA = { "雇入時の健診は、常時使用する労働者を何するときに行う？": "雇い入れる", "定期の健診は、何による健診？": "医師", "歯科の健診は、何による健診？": "歯科医師", "給食の業務の人の健診は、何による健診？": "検便", "海外派遣の健診は、派遣するときの何に行う？": "あらかじめ", "海外へ6か月以上派遣しようとするとき、健診はいつ行う？": "派遣する前", "給食の業務の人の検便は、雇い入れの際と何の際に行う？": "配置替え" };
 const factAns = (id, q, opts) => {
   if (id === "kikan") return KIKANA[q] || null;
   if (id === "joken") return JOKENA[q] || null;
@@ -157,6 +157,14 @@ check("言い方：「絶対」と言い切らない", !/絶対に安全|絶対�
 { const howto = (html.match(/<dialog id="howto"[\s\S]*?<\/dialog>/) || [""])[0], ab = (html.match(/function about\(\)[\s\S]*?\n}/) || [""])[0], dis = (t) => /には使わず/.test(t) && /社会保険労務士/.test(t);
   check("言い方：遊び方・「このゲームについて」・README のどれにも、実際の職場の判断や労務の相談には使わず、社会保険労務士などに相談することがある", dis(howto) && dis(ab) && dis(readme), `遊び方 ${dis(howto)}・について ${dis(ab)}・README ${dis(readme)}`); }
 check("写し元（どの罪？）の言葉が残っていない（game-dev.md A 手順5）", !/刑法|罪名|拘禁|窃盗|強盗|詐欺|恐喝|横領|傷害|暴行|脅迫|器物|tsumi|tsm|TSM|140AC/.test(gameOwn(html).replace(/<!-- a11y:begin[\s\S]*?a11y:end -->/, "").replace(/<!-- store:begin[\s\S]*?store:end -->/, "") + gen + readme));
+check("正解の理由（健診の種類の問題）：その問いの答えの健診の名前と、条文の番号（第〇条）を言う。種類ごとの同じ説明を出さない（2026-12-26 遊んで見つけた）", G.KINDS.filter((k) => k.id in NAMEK).every((k) => { const w = new Map(); for (let i = 0; i < 300; i++) { const P = G.make(`${k.id}|wh${i}`); if (!/第\d+条/.test(P.why) || [...P.why].length > 100) return false; w.set(P.ans, P.why); } return [...w.values()].every((v, i, a) => a.indexOf(v) === i); }));
+{ // 期間をくらべる・期間・条文の言葉は、その問いの答えの期間と条文番号が理由に出る（2か月の問いの理由に2か月が出なかった。2026-12-26）
+  const PER = { 個人票の保存: "5年", 定期の健診の間隔: "1年", 特定業務の健診の間隔: "6か月", 医師の意見を聴く期限: "3か月", "自ら受けた健診（深夜業）の意見を聴く期限": "2か月" };
+  let bad = 0; for (let i = 0; i < 400; i++) { const P = G.make(`nagasa|wn${i}`); if (!P.opts.every((o) => P.why.includes(PER[o])) || !/第\d+条/.test(P.why)) bad++; }
+  let bad2 = 0; for (const id of ["kikan", "joken"]) for (let i = 0; i < 300; i++) { const P = G.make(`${id}|wk${i}`); if (!/第\d+条/.test(P.why)) bad2++; }
+  check("期間をくらべる：選び肢の期間が全部、理由に出る。期間・条文の言葉も、理由に条文の番号がある", bad === 0 && bad2 === 0, `${bad} ${bad2}`); }
+check("2026-12-28 以降の日の定期の場面に「全員」と書かない・海外派遣の問いは「いつ行う？」。2026-12-25・26 の日は作ったときのまま（PINS・PINQ が見る）", (() => { let ok = true; for (let i = 0; i < 300; i++) { const P = G.make(`teiki|2027-01-03:d${i % 5}`), Q = G.make(`kihon2|2027-01-03:d${i}`); if (/全員/.test(P.q + Q.q)) ok = false; } const hs = new Set(); for (let i = 0; i < 400; i++) { const P = G.make(`joken|2027-01-03:x${i}`); if (/海外/.test(P.q)) hs.add(P.q); } return ok && [...hs].every((q) => /いつ行う/.test(q)) && hs.size === 1; })());
+check("見出しの絵文字は健診に合うもの（写し元の雪の絵文字❄を残さない）", !/❄|⛄|☃/.test(gameOwn(html).replace(/<!-- a11y:begin[\s\S]*?a11y:end -->/, "").replace(/<!-- store:begin[\s\S]*?store:end -->/, "")));
 check("画面にお笑いの言葉を入れない（本物っぽく）", !/お笑い|ギャグ|ツッコミ|なんでやねん|（うそ）/.test(html + gen));
 check("引き継ぎ：transfer.js をゲームの script より前に、このゲームの記録のキー（記録・文字・復習）だけで読む・depth.js も前に読む", /<script src="transfer\.js" data-game="kenshin-kimari" data-keys="ksn-v1,ksn-fs,ksn-depth"><\/script>\s*<script src="depth\.js" data-game="kenshin-kimari" data-key="ksn-depth"><\/script>\s*<\/head>/.test(html) && html.indexOf('src="transfer.js"') < html.indexOf('src="data.js"') && /data-hk/.test(html) && existsSync(path.join(root, "transfer.js")));
 check("好きなだけ遊べる：チケット・回数の上限・🔒で開くモードを入れない（game-dev.md F1・F2）", !/🎫|チケット|すると開く|🔒/.test(gameOwn(html)) && !/\blife\b|ELIFE/.test(gameOwn(html)));
@@ -569,6 +577,21 @@ try {
 
 // 深さの部品（shared-workflows template/qa/depth-check.mjs）
 { const e = await checkDepth(readFileSync(path.join(root, "depth.js"), "utf8")); check("depth.js（自信をかける・復習）の動き", e.length === 0, e.join(" / ")); }
+// スマホ幅で、2段目が1列・ホームのボタンに1〜2字だけの行が出ない・出典が2つでも「・」だけの行が出ない（2026-12-26 遊んで見つけた：「1年以内ごとに1／回」・「し）」「る？」・「・」の行）
+{ const q = await newPage(390); await closeHow(q);
+  const ratio = (sel) => q.$eval(sel, (el) => { const r = document.createRange(), tops = new Map(), tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); for (let n; (n = tw.nextNode());) { if (!n.textContent.trim()) continue; r.selectNodeContents(n); for (const rc of r.getClientRects()) { const t = Math.round(rc.top); tops.set(t, (tops.get(t) || 0) + rc.width); } } const ks = [...tops.keys()].sort((a, b) => a - b); return ks.length > 1 ? tops.get(ks[ks.length - 1]) / tops.get(ks[0]) : 1; });
+  const rh = await ratio("#go-h"), re = await ratio("#go-e");
+  check("ホームのボタン（上級・とことん）の終わりの行が、1行目の3割以上ある（「し）」「る？」だけの行を作らない）", rh >= 0.3 && re >= 0.3, `${rh.toFixed(2)} ${re.toFixed(2)}`);
+  await q.evaluate(() => { __nm.save((s) => { s.runs.p = { mode: "p", date: __nm.todayKey(), list: ["haken2|lay1"], res: [], cur: null, id: "lay" }; }); __nm.play("p"); });
+  await q.click(`.ch[data-j="${await ansIdx(q)}"]`); await q.waitForSelector(".why button");
+  const bx = await q.$$eval(".why button", (b) => b.map((x) => { const r = x.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.width), Math.round(r.height)]; }));
+  check("2段目の6つは1列で幅いっぱい（スマホ幅 390px）・押せる所は44px以上", bx.length === 6 && bx.every((x) => x[0] === bx[0][0] && x[1] >= 300 && x[2] >= 44), JSON.stringify(bx));
+  await q.evaluate(() => { __nm.save((s) => { s.runs.p = { mode: "p", date: __nm.todayKey(), list: ["shika|lay2"], res: [], cur: null, id: "lay2" }; }); __nm.play("p"); });
+  await q.click(`.ch[data-j="${await ansIdx(q)}"]`); await q.waitForSelector(".verdict");
+  const sl = await q.$$eval(".verdict .src a", (a) => a.map((x) => Math.round(x.getBoundingClientRect().top)));
+  const dots = await q.$eval(".verdict .src", (e) => [...e.childNodes].filter((n) => n.nodeType === 3 && n.textContent.trim() === "・").length);
+  check("出典が2つでも「・」だけの行ができない（1つずつ行にする）", sl.length === 2 && sl[1] > sl[0] && dots === 0, `${sl} ${dots}`);
+  await q.close(); }
 // 2段目：数え方のとおり（6つのどれか）
 { const q = await newPage(); await closeHow(q);
   check("保存に失敗したら、保存できるまで帯（#savewarn）で知らせ続け、保存できたら消す", await q.evaluate(async () => { const orig = Storage.prototype.setItem; Storage.prototype.setItem = function () { throw new Error("full"); }; __nm.save(() => {}); __nm.save(() => {}); const one = document.querySelectorAll("#savewarn").length === 1 && document.getElementById("savewarn").textContent.includes("保存できませんでした"); await new Promise((r) => setTimeout(r, 1500)); const stay = !!document.getElementById("savewarn"); Storage.prototype.setItem = orig; __nm.save(() => {}); return one && stay && !document.getElementById("savewarn"); }));
